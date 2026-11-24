@@ -1,10 +1,12 @@
 from clientes import *
 from clientes.clientes import ClientesMVC
 from cotizaciones import cotizacionbd
+from cotizaciones.cotizacion import CotizacionesMVC
 from materiales import materialesbd
 from proyectos import proyectosbd
 from trabajadores import trabajadoresbd
 from trabajadores.trabajadores import TrabajadoresMVC
+from materiales.materilaes import MaterialesMVC
 import tkinter as tk
 from tkinter import Tk,Label,Entry,Button
 from tkinter import messagebox
@@ -79,6 +81,10 @@ class App:
         for i, texto in enumerate(opciones):
           if texto == "Clientes":
             accion = self.irAClientes
+          elif texto == "Cotizaciones":
+                      accion = self.irACotizacionMVC
+          elif texto == "Validacion":
+              accion = self.irACotizacionMVC
           else:
             accion = lambda t=texto: print(f"Módulo de {t} en construcción")
 
@@ -93,6 +99,10 @@ class App:
         ClientesMVC(self.ventana, self.crear_menu_superior)
     def irATrabajadores(self):
         TrabajadoresMVC(self.ventana, self.crear_menu_superior)
+    def irACotizacionMVC(self):
+        CotizacionesMVC(self.ventana, self.crear_menu_superior)
+    def irAValidacion(self):
+        MaterialesMVC(self.ventana, self.crear_menu_superior)
     ##controladores
 
     

@@ -38,40 +38,31 @@ class TrabajadoresMVC():
         else:
             self.borrarPantalla()
             self.editarTrabajadoresView()
-
     def mostrarTrabajadoresView(self):
         self.borrarPantalla()
         contenedor = tk.Frame(self.ventana)
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        
         Label(contenedor, text="trabajadores").pack(anchor="w", padx=10, pady=5)
-        
         frame_tabla = tk.Frame(contenedor)
         frame_tabla.pack(fill="both", expand=True, padx=10, pady=5)
-        
         columnas = ("id", "nombre", "apellido P", "apellido M", "username", "password","puesto", "telefono ", "email", "Estatus","fechaRegistro")
         tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings")
         datos = self.mostrarTrabajadoresController()
-        
         for col in columnas:
             tabla.heading(col, text=col)
             tabla.column(col, width=80)
-            
         if datos:
             for trabajador in datos:
                 tabla.insert("", tk.END, values=trabajador)
-                
         tabla.pack(side="top", fill="both", expand=True)
-        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar)
-        
+        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar) 
         frame_botones = tk.Frame(contenedor)
         frame_botones.pack(fill="x", padx=10, pady=10)
         Button(frame_botones, text="agregar", command=self.agregarTrabajadoresView).pack(side="right", padx=5)
         self.ButtonEditar = Button(frame_botones, text="Editar", command=self.editarTrabajadoresView)
         self.ButtonEditar.pack(side="right", padx=5)
         self.ButtonEditar.config(state=tk.DISABLED)
-    
     def alSeleccionar(self,event):
         seleccion = event.widget.selection()
         if seleccion:
@@ -85,7 +76,6 @@ class TrabajadoresMVC():
         self.crearMenuSuperior(contenedor)
         canvas = tk.Canvas(contenedor)
         barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
-        
         frame_form = tk.Frame(canvas)
         frame_form.bind(
             "<Configure>",
@@ -94,33 +84,26 @@ class TrabajadoresMVC():
         canvas.configure(yscrollcommand=barra.set)
         canvas.pack(side="left", fill="both", expand=True)
         barra.pack(side="right", fill="y")
-        # ---------------------------------
         Label(frame_form, text="DATOS DEL TRABAJADOR", font=("Arial", 11, "bold")).pack(pady=5)
         Label(frame_form, text="ingrese el nombre del trabajador").pack(anchor="w", pady=2, padx=10)
         self.nombre = Entry(frame_form, width=40)
         self.nombre.focus()
         self.nombre.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="ingrese el apellido paterno del trabajador").pack(anchor="w", pady=2, padx=10)
         self.apellidoP = Entry(frame_form, width=40)
         self.apellidoP.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="ingrese el apellido materno del trabajador").pack(anchor="w", pady=2, padx=10)
         self.apellidoM = Entry(frame_form, width=40)
         self.apellidoM.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="username:").pack(anchor="w", pady=2, padx=10)
         self.username = Entry(frame_form, width=40)
         self.username.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="password:").pack(anchor="w", pady=2, padx=10)
         self.password = Entry(frame_form, width=40)
         self.password.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="puesto").pack(anchor="w", pady=2, padx=10)
         self.puesto = Entry(frame_form, width=40)
         self.puesto.pack(fill="x", pady=2, padx=10)
-        
         Label(frame_form, text="ingrese la telefono del trabajador").pack(anchor="w", pady=2, padx=10)
         self.telefono = Entry(frame_form, width=40)
         self.telefono.pack(fill="x", pady=2, padx=10)       
@@ -137,12 +120,10 @@ class TrabajadoresMVC():
         Label(frame_form, text="ingrese la fecha de registro del trabajador").pack(anchor="w", pady=2, padx=10)
         self.registro = DateEntry(frame_form, selectmode='day')
         self.registro.pack(fill="x", pady=2, padx=10)
-        
         frame_botones = tk.Frame(frame_form)
         frame_botones.pack(pady=15)
         Button(frame_botones, text='agregar', command=self.ejecutarTodoIns).pack(side="left", padx=5)
-        Button(frame_botones, text='::Regresar::', command=self.mostrarTrabajadoresView).pack(side="left", padx=5)
-        
+        Button(frame_botones, text='::Regresar::', command=self.mostrarTrabajadoresView).pack(side="left", padx=5)   
     def editarTrabajadoresView(self):
         self.borrarPantalla()
         contenedor = tk.Frame(self.ventana)
