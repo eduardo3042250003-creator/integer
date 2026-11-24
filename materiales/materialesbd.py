@@ -10,8 +10,8 @@ class Materiales():
         self._cotizacion = cotizacion
     def insertar(self):
         try:
-            sql = "INSERT INTO materiales VALUES (null, %s, %s, %s, %s, %s, %s, %s)"
-            valores = (self._nombre, self._descripcion, self._medida, self._precioU, self._cantidad, self._comprado, self._cotizacion)
+            sql = "INSERT INTO materiales VALUES (null, %s, %s, %s, %s, %s, %s, %s, %s)"
+            valores = (self._nombre, self._descripcion, self._medida, self._precioU, self._cantidad, self._comprado, self._cotizacion,)
             cursor.execute(sql, valores)
             conexion.commit()
             return True
@@ -29,11 +29,20 @@ class Materiales():
     @staticmethod
     def consultarId(id: int):
         try:
-            sql = "select id, nombre, descrpcion, medida, precioU, cantidad from materiales where cotizacion = %s"
+            sql = "select id, nombre, descrpcion, medida, precioU, cantidad comprado from materiales where cotizacion = %s"
             cursor.execute(sql, (id,))
             return cursor.fetchall()
         except:
             return []
+    @staticmethod
+    def consultarCotId():
+        try:
+            sql = "select numCotizacion  from cotizaciones where estatus = 'aceptado'"
+            cursor.execute(sql,)
+            return cursor.fetchall()
+        except Exception as e:
+            print(f"Error detallado en SQL: {e}") 
+            return False
     @staticmethod
     def consultarPorID(id):
         try:
@@ -41,6 +50,15 @@ class Materiales():
             valores = (id,)
             cursor.execute(sql, valores)
             return cursor.fetchone()
+        except:
+            return []
+    @staticmethod
+    def matID(id):
+        try:
+            sql = "select id, nombre, descrpcion, medida, precioU, cantidad, comprado from materiales where cotizacion = %s"
+            valores = (id,)
+            cursor.execute(sql, valores)
+            return cursor.fetchall()
         except:
             return []
     @staticmethod
@@ -73,7 +91,34 @@ class Materiales():
         except Exception as e:
             print(f"Error al obtener datos: {e}")
             return []
-
+    @staticmethod
+    @staticmethod
+    def marcarAceptada(num_cot: int):
+        try:
+            sql = """
+            UPDATE cotizaciones
+            SET estado = 'aceptado'
+            WHERE numCotizacion = %s
+            """
+            valores = (num_cot,)
+            cursor.execute(sql, valores)
+            conexion.commit()
+            return True
+        except Exception as e:
+            conexion.rollback()
+            print(f"Error al actualizar: {e}")
+            return False
+    @staticmethod
+    def marcarAceptada(num_cot: int):
+        try: 
+            sql =" UPDATE cotizaciones SET estatus = 'aceptado' where numCotizacion = %s" 
+            valores = (num_cot,)
+            cursor.execute(sql, valores,)
+            conexion.commit()
+            return True
+        except Exception as e:
+            print(f"Error al actualizar: {e}")
+            return False
 
     #set y get`
     #get

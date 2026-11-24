@@ -35,6 +35,7 @@ class CotizacionesMVC():
         else:
             self.borrarPantalla()
             self.mostrarCotizacionesView()
+    
 
     def mostrarCotizacionesView(self):
         self.borrarPantalla()

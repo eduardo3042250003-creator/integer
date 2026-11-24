@@ -16,8 +16,10 @@ class MaterialesMVC():
         self.id_mat = id_mat
         if self.tipo == "agregar":
             self.agregarMaterialesView()
-        if self.tipo == "editar":
+        elif self.tipo == "editar":
             self.editarMaterialesView()
+        elif self.tipo == "validar":
+            self.mostrarValidacionesview()
         
 
     def borrarPantalla(self):
@@ -29,6 +31,8 @@ class MaterialesMVC():
     def ejecutarTodoIns(self):
         self.agregarMaterialesController()
         self.regresarACotizaciones()
+
+    
     def ejecutarTodobor(self):
         respuesta = messagebox.askyesno("advertencia", "seguro que deseas actualizar?")
         if respuesta:
@@ -47,6 +51,100 @@ class MaterialesMVC():
         else:
             self.borrarPantalla()
             self.regresarACotizaciones()
+
+    def mostrarValidacionesview(self):
+        self.borrarPantalla()
+        contenedor = tk.Frame(self.ventana)
+        contenedor.pack(fill="both", expand=True)
+
+        self.crearMenuSuperior(contenedor)
+        frame_principal = tk.Frame(contenedor)
+        frame_principal.pack(fill="both", expand=True, padx=10, pady=10)
+        frame_principal.grid_columnconfigure(0, weight=1, uniform="mitad")
+        frame_principal.grid_columnconfigure(1, weight=1, uniform="mitad")
+        frame_principal.grid_rowconfigure(0, weight=1)
+
+        frame_izq = tk.Frame(frame_principal)
+        frame_izq.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        datos = self.consultarCotID() 
+        Label(frame_izq, text="ingrese el id de la cotzacion", font=("Arial", 12, "bold")).pack(anchor="w", pady=5)
+        self.idCot = ttk.Combobox(frame_izq, values=datos, state="readonly")
+        self.idCot.pack(fill="x", pady=2, padx=10)
+        self.idCot.current(0)      
+
+    
+        
+        # Botones de Cotizaciones
+        framesBtnIzq = tk.Frame(frame_izq)
+        framesBtnIzq.pack(fill="x", pady=10)
+        
+
+        self.btnAplicar = Button(framesBtnIzq, text="aplicar", command=self.aplicarCot)
+        self.btnAplicar.pack(side="right", padx=5)
+        self.btnaprobar = Button(framesBtnIzq, text="aprobar", command=self.aprobarCot)
+        self.btnaprobar.pack(pady=5)
+        self.btnaprobar.config(state=DISABLED)
+
+
+#---------------------------------- MATRIALES DERECHA--------------------------------
+        frame_der = tk.Frame(frame_principal)
+        frame_der.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+
+        Label(frame_der, text="materiales", font=("Arial", 12, "bold")).pack(anchor="w", pady=5)
+
+        frame_tabla_mat = tk.Frame(frame_der)
+        frame_tabla_mat.pack(fill="both", expand=True, pady=5)
+
+        columnas_mat = ("ID", "Material", "Descrip.", "Can.", "Prec", "Total", "estatus")
+        self.tabla_mat = ttk.Treeview(frame_tabla_mat, columns=columnas_mat, show="headings")
+
+        for col in columnas_mat:
+            self.tabla_mat.heading(col, text=col)
+            self.tabla_mat.column(col, width=65)
+
+        self.tabla_mat.pack(side="top", fill="both", expand=True)
+        self.tabla_mat.bind("<<TreeviewSelect>>", self.alSeleccionaraplicar)
+
+        # Botones de Materiales
+        frame_botones_mat = tk.Frame(frame_der)
+        frame_botones_mat.pack(fill="x", pady=10)
+
+
+
+        self.btnCambiarEstatus = Button(frame_botones_mat, text="comprar", command=self.cambiarEstatus)
+        self.btnCambiarEstatus.pack(side="right", padx=5)
+        self.btnCambiarEstatus.config(state=DISABLED)
+        
+
+
+
+    def aplicarCot(self):
+        self.btnaprobar.config(state=tk.NORMAL)
+
+        filas = self.materialesPorCotizacion(self.idCot.get())
+        print(filas)
+        for fila in self.tabla_mat.get_children():
+            self.tabla_mat.delete(fila)
+        if filas:
+            for item in filas:
+                self.tabla_mat.insert("", tk.END, values=item)
+        
+
+    def alSeleccionaraplicar(self, event):
+        seleccion = event.widget.selection()
+        if seleccion:
+            valores = event.widget.item(seleccion[0], "values")
+            self.id_mat_seleccionado = valores[0]
+            self.btnCambiarEstatus.config(state="normal")
+
+
+    def aprobarCot(self):
+        pregunta = messagebox.askyesno("advertencia", "seguro que deseas borrar?")
+        if pregunta:
+            self.cambiarEstatusCot (self.idCot.get())
+            self.mostrarValidacionesview()
+        else:
+            self.mostrarValidacionesview()    
 
     def agregarMaterialesView (self):
         self.borrarPantalla()
@@ -174,7 +272,7 @@ class MaterialesMVC():
         cantidad = self.cantidad.get()
         cotizacion = self.cotizacion
 
-        comprado = "pediente"
+        comprado = 0
         materiales = (nombre, descripcion, medida, precio, cantidad,comprado, cotizacion)
 
         if nombre and descripcion and medida and precio and cantidad is not None:
@@ -188,9 +286,46 @@ class MaterialesMVC():
     def buscarMaterialesPorId (self, id_mat):  
         material = materialesbd.Materiales.consultarPorID(id_mat)
         return material
+
+    def materialesPorCotizacion(self, id_cot):
+        material = materialesbd.Materiales.matID(id_cot)
+        lista = []
+
+        if not material:
+            return lista
+
+        for fila in material:
+            if fila[6] == 0:
+                estatus = "No comprado"
+            elif fila[6] == 1:
+                estatus = "comprado"
+            
+            lista.append((fila[0], fila[1], fila[2], fila[3],fila[4],fila[5],estatus,))
+        return lista
     def editarMaterialesController (self):
         material1 = materialesbd.Materiales(self.nombreAct.get(), self.descripcionAct.get(), self.medidaAct.get(), self.precioAct.get(), self.cantidadAct.get(), "", "")
         respuesta = material1.actualizar(self.id_mat)
         self.respuesta_sql(respuesta)
         del material1
+
+
+    def consultarCotID (self):
+        return materialesbd.Materiales.consultarCotId()
+
+    def cambiarEstatus (self):
+        #id_mat_seleccionado
+        respuesta =  materialesbd.Materiales.cambiarComprado(self.id_mat_seleccionado)
+        self.respuesta_sql(respuesta)
+        filas = self.materialesPorCotizacion(self.idCot.get())
+        print(filas)
+        for fila in self.tabla_mat.get_children():
+            self.tabla_mat.delete(fila)
+        if filas:
+            for item in filas:
+                self.tabla_mat.insert("", tk.END, values=item)
+
+    def cambiarEstatusCot (self, idCotizacion):
+        respuesta = materialesbd.Materiales.marcarAceptada(idCotizacion)
+        self.respuesta_sql(respuesta)
+
             

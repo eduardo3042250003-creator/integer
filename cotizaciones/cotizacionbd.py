@@ -1,6 +1,6 @@
 from conexionbd import conexion,cursor
 class Cotizaciones():
-    def __init__(self, total,estado,revisado,ordenCompra,docOrden,tiempo,trabajadores, id_cliente, descripcion):
+    def __init__(self, total,estado,revisado,ordenCompra,docOrden,tiempo,trabajadores, id_cliente, descripcion, estatus):
         self._total = total
         self._estado = estado
         self._revisado = revisado
@@ -10,11 +10,12 @@ class Cotizaciones():
         self._trabajadores = trabajadores
         self._id_cliente = id_cliente
         self._descripcion = descripcion
+        self.estatus = estatus
     
     def insertar(self):
         try:
-            sql = "INSERT INTO cotizaciones VALUES (null, %s, %s, %s, %s, %s, %s,%s,%s, %s)"
-            valores = (self._total, self._estado, self._revisado, self._ordenCompra, self._docOrden, self._tiempo, self._trabajadores, self._id_cliente, self._descripcion)
+            sql = "INSERT INTO cotizaciones VALUES (null, %s, %s, %s, %s, %s, %s,%s,%s, %s, %s)"
+            valores = (self._total, self._estado, self._revisado, self._ordenCompra, self._docOrden, self._tiempo, self._trabajadores, self._id_cliente, self._descripcion, self.estatus)
             cursor.execute(sql, valores)
             conexion.commit()
             return True
