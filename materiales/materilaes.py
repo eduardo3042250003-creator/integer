@@ -5,6 +5,7 @@ from tkinter import ttk
 from clientes import clientesbd
 from tkcalendar import DateEntry
 from cotizaciones import cotizacionbd
+
 from materiales import materialesbd
 class MaterialesMVC():
     def __init__(self, ventana, funcionMenu, cotizacion, tipo, id_mat):
@@ -70,7 +71,7 @@ class MaterialesMVC():
         Label(frame_izq, text="ingrese el id de la cotzacion", font=("Arial", 12, "bold")).pack(anchor="w", pady=5)
         self.idCot = ttk.Combobox(frame_izq, values=datos, state="readonly")
         self.idCot.pack(fill="x", pady=2, padx=10)
-        self.idCot.current(0)      
+  
 
     
         
@@ -139,10 +140,12 @@ class MaterialesMVC():
 
 
     def aprobarCot(self):
-        pregunta = messagebox.askyesno("advertencia", "seguro que deseas borrar?")
+        pregunta = messagebox.askyesno("advertencia", "seguro que deseas aprobar?")
         if pregunta:
             self.cambiarEstatusCot (self.idCot.get())
-            self.mostrarValidacionesview()
+            from proyectos.proyectos import ProyectosMVC
+                    
+            ProyectosMVC(self.ventana, self.crear_menu_superior)
         else:
             self.mostrarValidacionesview()    
 
@@ -314,7 +317,8 @@ class MaterialesMVC():
 
     def cambiarEstatus (self):
         #id_mat_seleccionado
-        respuesta =  materialesbd.Materiales.cambiarComprado(self.id_mat_seleccionado)
+        
+        respuesta =  materialesbd.Materiales.marcarAceptada(self.id_mat_seleccionado)
         self.respuesta_sql(respuesta)
         filas = self.materialesPorCotizacion(self.idCot.get())
         print(filas)
@@ -325,7 +329,7 @@ class MaterialesMVC():
                 self.tabla_mat.insert("", tk.END, values=item)
 
     def cambiarEstatusCot (self, idCotizacion):
-        respuesta = materialesbd.Materiales.marcarAceptada(idCotizacion)
+        respuesta = materialesbd.Materiales.cambiarAprobado(idCotizacion)
         self.respuesta_sql(respuesta)
 
             

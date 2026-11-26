@@ -32,6 +32,24 @@ class Proyectos():
             return cursor.fetchall()
         except:
             return [] 
+
+    @staticmethod
+    def consultar2():
+            try:
+                sql = "select * from proyectos where estatus = 'terminado' "
+                cursor.execute(sql,)
+                return cursor.fetchall()
+            except:
+                return [] 
+    @staticmethod
+    def consultarPorId(id :int):
+        try:
+            sql = "select * from proyectos where id = %s"
+            valores = (id,)
+            cursor.execute(sql, valores)
+            return cursor.fetchone()
+        except:
+            return []
     @staticmethod
     def eliminar(id: int):
         try:
@@ -44,15 +62,25 @@ class Proyectos():
             return False
     def actualizar(self, id):
         try:
-            
-            sql = "UPDATE proyectos SET fechaInicio = %s, fechaFinal = %s, comentarios = %s, estatus = %s, ordenProyecto = %s,estatusCob = %s, fechaEntrega = %s, fechaPago = %s, totalPagar = %s, WHERE id = %s"
-            valores =(self._fechaInico, self._fechaFinal, self._cometarios, self._estatus, self._ordenProyectos,self._estatusCob, self._fechaEntrega, self._fechapago, self._totalPgar,  id)
+            sql = "UPDATE proyectos SET fechaInicio = %s, fechaFinal = %s, cometarios = %s, estatus = %s WHERE id = %s"
+            valores =(self._fechaInico, self._fechaFinal, self._cometarios, self._estatus, id)
             cursor.execute(sql, valores)
             conexion.commit()
             return True
         except Exception as e:
             print(f"Error al actualizar: {e}")
             return False
+    def actualizarCob(self, id):
+            try:
+                sql = "UPDATE proyectos SET estatusCob = %s, fechaEntreg = %s, fechaPago = %s, cometarios = %s, totalPagar = %s WHERE id = %s"
+                valores =(self._estatusCob,  self._fechaEntrega,self._fechapago,self._cometarios,self._totalPgar, id)
+                print(valores)
+                cursor.execute(sql, valores)
+                conexion.commit()
+                return True
+            except Exception as e:
+                print(f"Error al actualizar: {e}")
+                return False
     @property
     def fechaInicio(self):
         return self._fechaInico

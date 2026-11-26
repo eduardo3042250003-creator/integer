@@ -1,4 +1,5 @@
 from conexionbd import conexion,cursor
+from datetime import date, datetime, timedelta
 class Materiales():
     def __init__(self,nombre,descripcion, medida, precioU, cantidad, comprado,cotizacion):
         self._nombre = nombre
@@ -10,7 +11,8 @@ class Materiales():
         self._cotizacion = cotizacion
     def insertar(self):
         try:
-            sql = "INSERT INTO materiales VALUES (null, %s, %s, %s, %s, %s, %s, %s, %s)"
+            # (nombre, descripcion, medida, precio, cantidad,comprado, cotizacion)
+            sql = "INSERT INTO materiales VALUES (null, %s, %s, %s, %s, %s, %s,%s)"
             valores = (self._nombre, self._descripcion, self._medida, self._precioU, self._cantidad, self._comprado, self._cotizacion,)
             cursor.execute(sql, valores)
             conexion.commit()
@@ -37,7 +39,7 @@ class Materiales():
     @staticmethod
     def consultarCotId():
         try:
-            sql = "select numCotizacion  from cotizaciones where estatus = 'aceptado'"
+            sql = "select numCotizacion  from cotizaciones where estado = 'aceptado'"
             cursor.execute(sql,)
             return cursor.fetchall()
         except Exception as e:
@@ -91,34 +93,66 @@ class Materiales():
         except Exception as e:
             print(f"Error al obtener datos: {e}")
             return []
-    @staticmethod
+
     @staticmethod
     def marcarAceptada(num_cot: int):
         try:
             sql = """
+            UPDATE materiales
+            SET comprado = IF(comprado = 1, 0, 1)
+            WHERE id = %s
+            """
+            cursor.execute(sql, (num_cot,))
+            conexion.commit()
+            return True
+        except Exception as e:
+            conexion.rollback()
+            print("Error en alternarComprado:", e)
+            return False
+    @staticmethod
+    def cambiarAprobado (num_cot):
+
+        try:
+            sql_cot = """
             UPDATE cotizaciones
-            SET estado = 'aceptado'
+            SET estado = 'en proceso'
             WHERE numCotizacion = %s
             """
-            valores = (num_cot,)
-            cursor.execute(sql, valores)
+            cursor.execute(sql_cot, (num_cot,))
+
+            sql_proyecto = """
+            INSERT INTO proyectos (
+                fechaInicio,
+                fechaFinal,
+                cometarios,
+                estatus,
+                ordenProyecto,
+                estatusCob,
+                fechaEntreg,
+                fechaPago,
+                totalPagar
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            valores_proyecto = (
+                date.today(),
+                "0000-00-00",
+                None,
+                "Por Empezar",
+                num_cot,
+                "sin pago",
+                "0000-00-00",
+                "0000-00-00",
+                0,
+            )
+            cursor.execute(sql_proyecto, valores_proyecto)
+
             conexion.commit()
             return True
         except Exception as e:
             conexion.rollback()
             print(f"Error al actualizar: {e}")
             return False
-    @staticmethod
-    def marcarAceptada(num_cot: int):
-        try: 
-            sql =" UPDATE cotizaciones SET estatus = 'aceptado' where numCotizacion = %s" 
-            valores = (num_cot,)
-            cursor.execute(sql, valores,)
-            conexion.commit()
-            return True
-        except Exception as e:
-            print(f"Error al actualizar: {e}")
-            return False
+
 
     #set y get`
     #get

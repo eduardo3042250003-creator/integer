@@ -26,12 +26,15 @@ class CotizacionesMVC():
         self.agregarCotizacionController(datos,idcl,trabajadores,idTrabajadores)
         self.borrarPantalla()
         self.mostrarCotizacionesView()
-    def ejecutarTodoAct(self,datos,idcl,trabajadores,idTrabajadores):
+    def ejecutarTodoAct(self,datos,idcl,trabajadores,idTrabajadores,estado):
         respuesta = messagebox.askyesno("advertencia", "seguro que deseas actualizar?")
         if respuesta:
             self.editarCotizacionController(datos,idcl,trabajadores,idTrabajadores)
             self.borrarPantalla()
-            self.mostrarCotizacionesView()
+            if estado =="aceptado":
+                self.irAMaterialesMVC(self.ventana, self.crear_menu_superior, None, "validar", None)
+            else:
+                self.mostrarCotizacionesView()
         else:
             self.borrarPantalla()
             self.mostrarCotizacionesView()
@@ -57,7 +60,7 @@ class CotizacionesMVC():
         frame_tabla_cot = tk.Frame(frame_izq)
         frame_tabla_cot.pack(fill="both", expand=True, pady=5)
         
-        columnas_cot = ("Id", "Cliente", "Total", "Descrip.", "Material")
+        columnas_cot = ("Id", "Cliente", "presupuesto", "Descrip.", "Material")
         tabla_cot = ttk.Treeview(frame_tabla_cot, columns=columnas_cot, show="headings")
         
 
@@ -196,10 +199,7 @@ class CotizacionesMVC():
         self.revisadoAct = ttk.Combobox(frame_form, values=trabajadores, state="readonly")
         self.revisadoAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="ingrese la fecha estimada de entrega").pack(anchor="w", pady=2, padx=10)
-        """
-        self.registroAct = DateEntry(frame_form, selectmode='day')
-        self.registroAct.pack(fill="x", pady=2, padx=10)
-        """
+
         self.registroAct = DateEntry(frame_form, selectmode='day')
         self.registroAct.pack(fill="x", pady=2, padx=10)
 
@@ -214,28 +214,35 @@ class CotizacionesMVC():
         Label(frame_form, text="ingrese descripcion del proyecto:").pack(anchor="w", pady=2, padx=10)
         self.descripcionAct = Entry(frame_form, width=40)
         self.descripcionAct.pack(fill="x", pady=2, padx=10)
+        datos_estatus = ("nuevo", "en revision", "aceptado" )
+        self.estatusAct = ttk.Combobox(frame_form, values=datos_estatus, state="readonly")
+        self.estatusAct.pack(fill="x", pady=2, padx=10)
+        self.estatusAct.current(0) 
+        Label(frame_form, text="ingrese la orden de compra del proyecto").pack(anchor="w", pady=2, padx=10)
+        self.ordenCompraAct = Entry(frame_form, width=40)
+        self.ordenCompraAct.pack(fill="x", pady=2, padx=10)
+        cotizacion1 = self.buscarcotizacionPorId(self.id_cot_seleccionado)
 
         frame_botones = tk.Frame(frame_form)
         frame_botones.pack(pady=15)
         Button(frame_botones, text='Borrar',state=DISABLED, command=None).pack(side="left", padx=5)
-        Button(frame_botones, text='Actualizar', command=lambda: self.ejecutarTodoAct(datos,idcl,trabajadores,idTrabajadores)).pack(side="left", padx=5)
+        Button(frame_botones, text='Actualizar', command=lambda: self.ejecutarTodoAct(datos,idcl,trabajadores,idTrabajadores,cotizacion1[2])).pack(side="left", padx=5)
         Button(frame_botones, text='Regresar', command=self.mostrarCotizacionesView).pack(side="left", padx=5)
-        cotizacion1 = self.buscarcotizacionPorId(self.id_cot_seleccionado)
-
+        print(cotizacion1)
         if cotizacion1:
                     
-                    self.idclienteAct.set(cotizacion1[6])
-                    print(cotizacion1[6])
+                    self.idclienteAct.set(cotizacion1[7])
                     self.revisadoAct.set(cotizacion1[3])
-        
-
-                    self.registroAct.set_date( cotizacion1[4])
+                    self.registroAct.set_date( cotizacion1[5])
                     self.presupuestoAct.delete(0, "end")
-                    self.presupuestoAct.insert(0, cotizacion1[2])
+                    self.presupuestoAct.insert(0, cotizacion1[1])
                     self.numEmpleadosAct.delete(0, "end")
-                    self.numEmpleadosAct.insert(0, cotizacion1[5])
+                    self.numEmpleadosAct.insert(0, cotizacion1[6])
                     self.descripcionAct.delete(0, "end")
-                    self.descripcionAct.insert(0, cotizacion1[7])
+                    self.descripcionAct.insert(0, cotizacion1[8])
+                    self.estatusAct.set(cotizacion1[2])
+                    self.ordenCompraAct.delete(0,"end")
+                    self.ordenCompraAct.insert(0,cotizacion1[4])
 
         #self.registroAct.set_date(trabajador[10])
         
@@ -271,10 +278,14 @@ class CotizacionesMVC():
         cotizacion = cotizacionbd.Cotizaciones.consultarCotId(numCot)
         print(cotizacion)
 
-        dias = cotizacion[4]
+        dias = cotizacion[5]
         fecha_estimada = date.today() + timedelta(days=dias)
-        
-        cotizacion_tupla = (cotizacion[0],cotizacion[1], cotizacion[2], cotizacion[3],fecha_estimada, cotizacion[5], cotizacion[6], cotizacion[7])
+
+        if cotizacion[4] == None:
+            ordencompra = ""
+        else :
+            ordencompra = cotizacion[4]
+        cotizacion_tupla = (cotizacion[0],cotizacion[1], cotizacion[2], cotizacion[3], ordencompra,fecha_estimada, cotizacion[6], cotizacion[7], cotizacion[8])
         print (fecha_estimada)
         return cotizacion_tupla
 
@@ -353,11 +364,24 @@ class CotizacionesMVC():
             if self.revisadoAct.get() == trabajadores[i]:
                 rev = idTrabajadores[i]
                 break
-        
-        cotizacion1 = cotizacionbd.Cotizaciones(self.presupuestoAct.get(),"nuevo",rev,None,None,tiempo, self.numEmpleadosAct.get(),id, self.descripcionAct.get() )
+
+        #total,estado,revisado,ordenCompra,docOrden,tiempo,trabajadores, id_cliente, descripcion):
+        cotizacion1 = cotizacionbd.Cotizaciones(self.presupuestoAct.get(),self.estatusAct.get(),rev,self.ordenCompraAct.get(),None,tiempo, self.numEmpleadosAct.get(),id, self.descripcionAct.get() )
         respuesta = cotizacion1.actualizar(self.id_cot_seleccionado)
         self.respuesta_sql(respuesta)
-        
         del cotizacion1
 
+
+        """
+                    SELECT
+                cot.numCotizacion,
+                cot.total,
+                cot.estado,
+                CONCAT_WS(' ', t.id, t.nombre, t.apellido1) AS revisado_por,
+                cot.ordenCompra
+                cot.tiempo,
+                cot.trabajadores,
+                CONCAT_WS(' ', cli.id, cli.nombre) AS cliente,
+                cot.descripcion
+        """
 

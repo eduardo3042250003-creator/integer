@@ -1,6 +1,6 @@
 from conexionbd import conexion,cursor
 class Cotizaciones():
-    def __init__(self, total,estado,revisado,ordenCompra,docOrden,tiempo,trabajadores, id_cliente, descripcion, estatus):
+    def __init__(self, total,estado,revisado,ordenCompra,docOrden,tiempo,trabajadores, id_cliente, descripcion):
         self._total = total
         self._estado = estado
         self._revisado = revisado
@@ -10,12 +10,11 @@ class Cotizaciones():
         self._trabajadores = trabajadores
         self._id_cliente = id_cliente
         self._descripcion = descripcion
-        self.estatus = estatus
     
     def insertar(self):
         try:
-            sql = "INSERT INTO cotizaciones VALUES (null, %s, %s, %s, %s, %s, %s,%s,%s, %s, %s)"
-            valores = (self._total, self._estado, self._revisado, self._ordenCompra, self._docOrden, self._tiempo, self._trabajadores, self._id_cliente, self._descripcion, self.estatus)
+            sql = "INSERT INTO cotizaciones VALUES (null, %s, %s, %s, %s, %s, %s,%s,%s, %s)"
+            valores = (self._total, self._estado, self._revisado, self._ordenCompra, self._docOrden, self._tiempo, self._trabajadores, self._id_cliente, self._descripcion)
             cursor.execute(sql, valores)
             conexion.commit()
             return True
@@ -39,6 +38,7 @@ class Cotizaciones():
                 cot.total,
                 cot.estado,
                 CONCAT_WS(' ', t.id, t.nombre, t.apellido1) AS revisado_por,
+                cot.ordenCompra,
                 cot.tiempo,
                 cot.trabajadores,
                 CONCAT_WS(' ', cli.id, cli.nombre) AS cliente,
@@ -46,7 +46,7 @@ class Cotizaciones():
             FROM cotizaciones AS cot
             LEFT JOIN trabajadores AS t ON cot.revisado = t.id
             LEFT JOIN clientes AS cli ON cot.id_cliente = cli.id
-            WHERE cot.numCotizacion = %s
+            WHERE cot.numCotizacion = %s 
             """
             cursor.execute(sql, (id,))
             return cursor.fetchone()
@@ -82,7 +82,7 @@ class Cotizaciones():
     @staticmethod
     def consultarCot ():
         try:
-            sql =   "SELECT c.numCotizacion,cl.nombre AS cliente, c.total, c.descripcion, c.ordenCompra FROM cotizaciones AS c LEFT JOIN clientes AS cl ON c.id_cliente = cl.id;"
+            sql =   "SELECT c.numCotizacion,cl.nombre AS cliente, c.total, c.descripcion, c.ordenCompra FROM cotizaciones AS c LEFT JOIN clientes AS cl ON c.id_cliente = cl.id WHERE c.estado IN ('nuevo', 'en revision');"
             cursor.execute(sql,)
             return cursor.fetchall()
         except:

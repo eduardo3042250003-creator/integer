@@ -7,7 +7,7 @@ from proyectos import proyectosbd
 from trabajadores import trabajadoresbd
 from trabajadores.trabajadores import TrabajadoresMVC
 from materiales.materilaes import MaterialesMVC
-from proyectos.proyectos import ProyectosMVC
+from proyectos.proyectos import ProyectosMVC, CobranzaMVC
 import tkinter as tk
 from tkinter import Tk,Label,Entry,Button
 from tkinter import messagebox
@@ -88,6 +88,8 @@ class App:
               accion = self.irAValidacionMVC
           elif texto == "Proyectos":
               accion = self.irAproyectosMVC
+          elif texto == "Cobranzas":
+              accion = self.irACobranzasMVC
           else:
             accion = lambda t=texto: print(f"Módulo de {t} en construcción")
 
@@ -108,6 +110,8 @@ class App:
         MaterialesMVC(self.ventana, self.crear_menu_superior, None, "validar", None)
     def irAproyectosMVC(self):
         ProyectosMVC(self.ventana, self.crear_menu_superior)
+    def irACobranzasMVC(self):
+        CobranzaMVC(self.ventana, self.crear_menu_superior)
     ##controladores
 
     
@@ -121,4 +125,4 @@ class App:
 if __name__ == "__main__":
     ventana = Tk()
     app = App(ventana)
-    ventana.mainloop()
+    ventana.mainloop()  
