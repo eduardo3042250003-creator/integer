@@ -148,6 +148,7 @@ class CotizacionesMVC():
         self.idcliente.pack(fill="x", pady=2, padx=10)
 
         trabajadores,idTrabajadores =  self.consultartrabajadores()
+        Label(frame_form, text="ingrese el usuario que reviso").pack(anchor="w", pady=2, padx=10)
         
         self.revisado = ttk.Combobox(frame_form, values=trabajadores, state="readonly")
         self.revisado.pack(fill="x", pady=2, padx=10)
@@ -195,7 +196,7 @@ class CotizacionesMVC():
         self.idclienteAct.pack(fill="x", pady=2, padx=10)
 
         trabajadores,idTrabajadores =  self.consultartrabajadores()
-        
+        Label(frame_form, text="ingrese el usuario que reviso").pack(anchor="w", pady=2, padx=10)
         self.revisadoAct = ttk.Combobox(frame_form, values=trabajadores, state="readonly")
         self.revisadoAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="ingrese la fecha estimada de entrega").pack(anchor="w", pady=2, padx=10)
