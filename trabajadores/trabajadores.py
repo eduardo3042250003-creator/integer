@@ -4,8 +4,9 @@ import tkinter as tk
 from tkinter import ttk 
 from clientes import clientesbd
 from tkcalendar import DateEntry
-
+from controllers import controllers_generales
 from trabajadores import trabajadoresbd
+from views.views_generales import ViewsGenerales
 
 class TrabajadoresMVC():
     def __init__(self, ventana, funcionMenu):
@@ -17,9 +18,19 @@ class TrabajadoresMVC():
         for widget in self.ventana.winfo_children():
             widget.destroy()
     def ejecutarTodoIns(self):
-        self.agregarTrabajadoresController()
-        self.borrarPantalla()
-        self.agregarTrabajadoresView()
+        campos = [self.nombre, self.apellidoP, self.apellidoM, self.username, self.password, self.puesto, self.telefono, self.email, self.estatus, self.registro]
+        camposNumericos = [self.telefono.get()]
+        ##Validar campos vacios antes de ejecutar la insercion
+        campos_validos = controllers_generales.ControllersGenerales.verificar_campos_vacios_view(campos)
+        campos_numericos_validos = controllers_generales.ControllersGenerales.verificar_campos_numericos(camposNumericos)
+        if campos_validos:
+            if campos_numericos_validos:
+                self.agregarTrabajadoresController()
+                self.borrarPantalla()
+                self.agregarTrabajadoresView()
+            else:
+                ViewsGenerales.mensaje_error_numeros_numericos()
+                
     def ejecutarTodoAct(self):
         respuesta = messagebox.askyesno("advertencia", "seguro que deseas actualizar?")
         if respuesta:
@@ -87,29 +98,40 @@ class TrabajadoresMVC():
         Label(frame_form, text="DATOS DEL TRABAJADOR", font=("Arial", 11, "bold")).pack(pady=5)
         Label(frame_form, text="ingrese el nombre del trabajador").pack(anchor="w", pady=2, padx=10)
         self.nombre = Entry(frame_form, width=40)
-        self.nombre.focus()
+        ViewsGenerales.agregar_placeholder(self.nombre, "Ej. Juan Carlos")
         self.nombre.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="ingrese el apellido paterno del trabajador").pack(anchor="w", pady=2, padx=10)
         self.apellidoP = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.apellidoP, "Ej. Hernandez")
         self.apellidoP.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="ingrese el apellido materno del trabajador").pack(anchor="w", pady=2, padx=10)
         self.apellidoM = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.apellidoM, "Ej. García")
         self.apellidoM.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="username:").pack(anchor="w", pady=2, padx=10)
         self.username = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.username, "Ej. juan_hernandez")
         self.username.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="password:").pack(anchor="w", pady=2, padx=10)
         self.password = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.password, "********")
         self.password.pack(fill="x", pady=2, padx=10)
+        
+        
+#--desplegable de puestos
         Label(frame_form, text="puesto").pack(anchor="w", pady=2, padx=10)
-        self.puesto = Entry(frame_form, width=40)
+        puestos_disponibles = ("Supervisor", "Administrador")
+        self.puesto = ttk.Combobox(frame_form, values=puestos_disponibles, state="readonly")
         self.puesto.pack(fill="x", pady=2, padx=10)
-        Label(frame_form, text="ingrese la telefono del trabajador").pack(anchor="w", pady=2, padx=10)
+        
+        Label(frame_form, text="ingrese el telefono del trabajador").pack(anchor="w", pady=2, padx=10)
         self.telefono = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.telefono, "Ej. 6181234567")
         self.telefono.pack(fill="x", pady=2, padx=10)       
         
         Label(frame_form, text="ingrese EL email del trabajador").pack(anchor="w", pady=2, padx=10)
         self.email = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.email, "Ej. juan.hernandez@example.com")
         self.email.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="ingrese el estatus del trabajador").pack(anchor="w", pady=2, padx=10)
@@ -122,8 +144,12 @@ class TrabajadoresMVC():
         self.registro.pack(fill="x", pady=2, padx=10)
         frame_botones = tk.Frame(frame_form)
         frame_botones.pack(pady=15)
-        Button(frame_botones, text='agregar', command=self.ejecutarTodoIns).pack(side="left", padx=5)
+
+## BOTONES PARA AGREGAR Y REGRESAR
+        Button(frame_botones, text='agregar', command=lambda: self.ejecutarTodoIns()).pack(side="left", padx=5)
         Button(frame_botones, text='::Regresar::', command=self.mostrarTrabajadoresView).pack(side="left", padx=5)   
+        
+        
     def editarTrabajadoresView(self):
         self.borrarPantalla()
         contenedor = tk.Frame(self.ventana)
@@ -140,22 +166,29 @@ class TrabajadoresMVC():
         Label(frame_form, text=f"id seleccionado {self.id_seleccionado}").pack(anchor="w", pady=2, padx=10)
         Label(frame_form, text="nombre").pack(anchor="w", pady=2, padx=10)
         self.nombreAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.nombreAct, "Ej. Juan Carlos")
         self.nombreAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="apellido paterno").pack(anchor="w", pady=2, padx=10)
         self.apellidoPAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.apellidoPAct, "Ej. García")
         self.apellidoPAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="apellido materno").pack(anchor="w", pady=2, padx=10)
         self.apellidoMAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.apellidoMAct, "Ej. Hernandez")
         self.apellidoMAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="username").pack(anchor="w", pady=2, padx=10)
         self.usernameAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.usernameAct, "Ej. juanito123")
         self.usernameAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="password").pack(anchor="w", pady=2, padx=10)
         self.passwordAct = Entry(frame_form, width=40, show="*")
+        ViewsGenerales.agregar_placeholder(self.passwordAct, "Ej. ********")
         self.passwordAct.pack(fill="x", pady=2, padx=10)
         Label(frame_form, text="puesto").pack(anchor="w", pady=2, padx=10)
-        self.puestoAct = Entry(frame_form, width=40)
+        puestos_disponibles = ("Supervisor", "Administrador")
+        self.puestoAct = ttk.Combobox(frame_form, values=puestos_disponibles, state="readonly")
         self.puestoAct.pack(fill="x", pady=2, padx=10)
+        self.puestoAct.current(0)  
         Label(frame_form, text="telefono").pack(anchor="w", pady=2, padx=10)
         self.telefonoAct = Entry(frame_form, width=40)
         self.telefonoAct.pack(fill="x", pady=2, padx=10)
@@ -177,24 +210,16 @@ class TrabajadoresMVC():
         Button(frame_botones, text='Regresar', command=self.mostrarTrabajadoresView).pack(side="left", padx=5) 
         trabajador = self.buscarTrabajadorPorId(self.id_seleccionado)
         if trabajador:
-          self.nombreAct.delete(0, "end")
-          self.nombreAct.insert(0, trabajador[1])
-          self.apellidoPAct.delete(0, "end")
-          self.apellidoPAct.insert(0, trabajador[2])
-          self.apellidoMAct.delete(0, "end")
-          self.apellidoMAct.insert(0, trabajador[3])
-          self.usernameAct.delete(0, "end")
-          self.usernameAct.insert(0, trabajador[4])
-          self.passwordAct.delete(0, "end")
-          self.passwordAct.insert(0, trabajador[5])
-          self.puestoAct.delete(0, "end")
-          self.puestoAct.insert(0, trabajador[6])
-          self.telefonoAct.delete(0, "end")
-          self.telefonoAct.insert(0, trabajador[7])
-          self.emailAct.delete(0, "end")
-          self.emailAct.insert(0, trabajador[8])
-          self.estatusAct.set(trabajador[9])
-          self.registroAct.set_date(trabajador[10])
+            ViewsGenerales.establecer_valor(self.nombreAct, trabajador[1])
+            ViewsGenerales.establecer_valor(self.apellidoPAct, trabajador[2])
+            ViewsGenerales.establecer_valor(self.apellidoMAct, trabajador[3])
+            ViewsGenerales.establecer_valor(self.usernameAct, trabajador[4])
+            ViewsGenerales.establecer_valor(self.passwordAct, trabajador[5])
+            self.puestoAct.set(trabajador[6]) 
+            ViewsGenerales.establecer_valor(self.telefonoAct, trabajador[7])
+            ViewsGenerales.establecer_valor(self.emailAct, trabajador[8])
+            self.estatusAct.set(trabajador[9])
+            self.registroAct.set_date(trabajador[10])
 
     def respuesta_sql(self, respuesta):
         if respuesta:

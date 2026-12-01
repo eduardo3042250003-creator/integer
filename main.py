@@ -112,8 +112,8 @@ class App:
         ProyectosMVC(self.ventana, self.crear_menu_superior)
     def irACobranzasMVC(self):
         CobranzaMVC(self.ventana, self.crear_menu_superior)
-    ##controladores
 
+        
     
     def loginController(self):
         credenciales = trabajadoresbd.Trabajadores.validarLogin(self.username.get(),self.password.get())
@@ -126,3 +126,4 @@ if __name__ == "__main__":
     ventana = Tk()
     app = App(ventana)
     ventana.mainloop()  
+    
