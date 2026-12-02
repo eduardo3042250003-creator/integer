@@ -26,5 +26,10 @@ class ControllersGenerales:
             return True
         except ValueError:
             return False
-
+    def respuesta_sql(self, respuesta):
+            if respuesta:
+                messagebox.showinfo(title="::EXITO::", message="Accion como yo ...exitosa")
+            else:
+                messagebox.showerror(title='VERIFIQUE ', message="Esta accion no pudo realizarse con exito")
+    
     

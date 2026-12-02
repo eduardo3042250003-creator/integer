@@ -1,47 +1,52 @@
-from tkinter import * 
-from tkinter import messagebox
+from tkinter import *
+from tkinter import messagebox,ttk
 import tkinter as tk
-from tkinter import ttk 
-from clientes import clientesbd
-from tkcalendar import DateEntry
 
-class ClientesMVC():
+from tkcalendar import DateEntry
+from controllers import controllers_generales, clientes_controller
+from views.views_generales import ViewsGenerales
+class ClientesView():
     def __init__(self, ventana, funcionMenu):
         self.ventana = ventana
         self.crearMenuSuperior = funcionMenu
         self.ventana.geometry("800x600")
         self.mostrarClientesView()
-
-    def borrarPantalla(self):
-        for widget in self.ventana.winfo_children():
-            widget.destroy()
-
+    
     def ejecutarTodoIns(self):
-        self.agregarClientesController()
-        self.borrarPantalla()
-        self.agregarClientesView()
-
+        campos = [self.nombre, self.telefono, self.email, self.calle, self.numero, self.colonia, self.rfc, self.registro, self.estatus,]
+        camposNumericos = [self.telefono.get()]
+        ##Validar campos vacios antes de ejecutar la insercion
+        campos_validos = controllers_generales.ControllersGenerales.verificar_campos_vacios_view(campos)
+        campos_numericos_validos = controllers_generales.ControllersGenerales.verificar_campos_numericos(camposNumericos)
+        if campos_validos:
+            if campos_numericos_validos:
+                clientes_controller.ClientesController.agregarClientesController(self)
+                ViewsGenerales.borrarPantalla(self)
+                self.agregarClientesView()
+            else:
+                ViewsGenerales.mensaje_error_numeros_numericos()
     def ejecutarTodoAct(self):
         respuesta = messagebox.askyesno("advertencia", "seguro que deseas actualizar?")
         if respuesta:
-            self.editarClientesController()
-            self.borrarPantalla()
+            clientes_controller.ClientesController.editarClientesController(self)
+            ViewsGenerales.borrarPantalla(self)
             self.mostrarClientesView()
         else:
-            self.borrarPantalla()
+            ViewsGenerales.borrarPantalla(self)
             self.editarClientesView()
+            
     def ejecutarTodobor(self):
         respuesta = messagebox.askyesno("advertencia", "seguro que deseas actualizar?")
         if respuesta:
-            self.borrarClientesController()
-            self.borrarPantalla()
+            clientes_controller.ClientesController.borrarClientesController(self)
+            ViewsGenerales.borrarPantalla(self)
             self.mostrarClientesView()
         else:
-            self.borrarPantalla()
+            ViewsGenerales.borrarPantalla(self)
             self.editarClientesView()
 
     def mostrarClientesView(self):
-        self.borrarPantalla()
+        ViewsGenerales.borrarPantalla(self)
         contenedor = tk.Frame(self.ventana)
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
@@ -53,7 +58,7 @@ class ClientesMVC():
         
         columnas = ("id", "nombre", "telefono", "email", "calle", "numero","colonia", "RFC", "registro", "Estatus")
         tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings")
-        datos = self.mostrarClientesController()
+        datos = clientes_controller.ClientesController.mostrarClientesController(self)
         
         for col in columnas:
             tabla.heading(col, text=col)
@@ -72,15 +77,16 @@ class ClientesMVC():
         self.ButtonEditar = Button(frame_botones, text="Editar", command=self.editarClientesView)
         self.ButtonEditar.pack(side="right", padx=5)
         self.ButtonEditar.config(state=tk.DISABLED)
+
     def alSeleccionar(self,event):
             seleccion = event.widget.selection()
             if seleccion:
                 valores = event.widget.item(seleccion[0], "values")
                 self.id_seleccionado = valores[0]
                 self.ButtonEditar.config(state="normal")
-   
+
     def agregarClientesView(self):
-        self.borrarPantalla()
+        ViewsGenerales.borrarPantalla(self)
         contenedor = tk.Frame(self.ventana)
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
@@ -105,31 +111,37 @@ class ClientesMVC():
         Label(frame_form, text="DATOS DEL CLIENTE", font=("Arial", 11, "bold")).pack(pady=5)
         Label(frame_form, text="ingrese el nombre del cliente").pack(anchor="w", pady=2, padx=10)
         self.nombre = Entry(frame_form, width=40)
-        self.nombre.focus()
+        ViewsGenerales.agregar_placeholder(self.nombre, "Ej. Empresa S.A. de C.V.")
         self.nombre.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="ingrese el telefono del cliente").pack(anchor="w", pady=2, padx=10)
         self.telefono = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.telefono, "Ej. 55-1234-5678")
         self.telefono.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="ingrese el email del cliente").pack(anchor="w", pady=2, padx=10)
         self.email = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.email, "Ej. info@empresita.com")
         self.email.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="calle:").pack(anchor="w", pady=2, padx=10)
         self.calle = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.calle, "Ej. Calle 1")
         self.calle.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="numero").pack(anchor="w", pady=2, padx=10)
         self.numero = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.numero, "Ej. 123")
         self.numero.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="colonia").pack(anchor="w", pady=2, padx=10)
         self.colonia = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.colonia, "Ej. Centro")
         self.colonia.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="ingrese la RFC del cliente").pack(anchor="w", pady=2, padx=10)
         self.rfc = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.rfc, "Ej. RFC123456789")
         self.rfc.pack(fill="x", pady=2, padx=10)       
         
         Label(frame_form, text="ingrese la fecha de registro del cliente").pack(anchor="w", pady=2, padx=10)
@@ -144,12 +156,14 @@ class ClientesMVC():
         
         frame_botones = tk.Frame(frame_form)
         frame_botones.pack(pady=15)
+
+##botones para agregar y regresar
+        
         Button(frame_botones, text='agregar', command=self.ejecutarTodoIns).pack(side="left", padx=5)
         Button(frame_botones, text='::Regresar::', command=self.mostrarClientesView).pack(side="left", padx=5)
-        
 
     def editarClientesView(self):
-        self.borrarPantalla()
+        ViewsGenerales.borrarPantalla(self)
         contenedor = tk.Frame(self.ventana)
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
@@ -165,30 +179,37 @@ class ClientesMVC():
         Label(frame_form, text=f"id seleccionado {self.id_seleccionado}").pack(anchor="w", pady=2, padx=10)
         Label(frame_form, text="nombre").pack(anchor="w", pady=2, padx=10)
         self.nombreAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.nombreAct, "Ej. Empresa S.A. de C.V.")
         self.nombreAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="telefono").pack(anchor="w", pady=2, padx=10)
         self.telefonoAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.telefonoAct, "Ej. 55-1234-5678")
         self.telefonoAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="email").pack(anchor="w", pady=2, padx=10)
         self.emailAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.emailAct, "Ej. info@empresita.com")
         self.emailAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="calle:").pack(anchor="w", pady=2, padx=10)
         self.calleAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.calleAct, "Ej. Calle 1")
         self.calleAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="numero").pack(anchor="w", pady=2, padx=10)
         self.numeroAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.numeroAct, "Ej. 123")
         self.numeroAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="colonia").pack(anchor="w", pady=2, padx=10)
         self.coloniaAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.coloniaAct, "Ej. Colonia Centro")
         self.coloniaAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="RFC").pack(anchor="w", pady=2, padx=10)
         self.rfcAct = Entry(frame_form, width=40)
+        ViewsGenerales.agregar_placeholder(self.rfcAct, "Ej. RFC")
         self.rfcAct.pack(fill="x", pady=2, padx=10)
         
         Label(frame_form, text="ingrese la fecha de registro del cliente").pack(anchor="w", pady=2, padx=10)
@@ -208,54 +229,16 @@ class ClientesMVC():
         Button(frame_botones, text='Regresar', command=self.mostrarClientesView).pack(side="left", padx=5)
     
     
-        cliente = self.buscarClientePorId(self.id_seleccionado)
+        cliente = clientes_controller.ClientesController.buscarClientePorId(self,self.id_seleccionado)
         if cliente:
-          self.nombreAct.delete(0, "end")
-          self.nombreAct.insert(0, cliente[1])
-          self.telefonoAct.delete(0, "end")
-          self.telefonoAct.insert(0, cliente[2])
-          self.emailAct.delete(0, "end")
-          self.emailAct.insert(0, cliente[3])
-          self.calleAct.delete(0, "end")
-          self.calleAct.insert(0, cliente[4])
-          self.numeroAct.delete(0, "end")
-          self.numeroAct.insert(0, cliente[5])
-          self.coloniaAct.delete(0, "end")
-          self.coloniaAct.insert(0, cliente[6])
-          self.rfcAct.delete(0, "end")
-          self.rfcAct.insert(0, cliente[7])
-          self.registroAct.set_date(cliente[8])
-          self.estatusAct.set(cliente[9])
-    def respuesta_sql(self, respuesta):
-        if respuesta:
-            messagebox.showinfo(title="::EXITO::", message="Accion como yo ...exitosa")
-        else:
-            messagebox.showerror(title='VERIFIQUE ', message="Esta accion no pudo realizarse con exito")
-    def mostrarClientesController(self):
-        return clientesbd.Clientes.consultar()
-    def agregarClientesController(self):
-        cliente1 = clientesbd.Clientes(
-            self.nombre.get(), self.telefono.get(), self.email.get(), 
-            self.calle.get(), self.numero.get(), self.colonia.get(), 
-            self.rfc.get(), self.registro.get(), self.estatus.get()
-        )
-        respuesta = cliente1.insertar()
-        self.respuesta_sql(respuesta)
-        del cliente1
+            ViewsGenerales.establecer_valor(self.nombreAct, cliente[1])
+            ViewsGenerales.establecer_valor(self.telefonoAct, cliente[2])
+            ViewsGenerales.establecer_valor(self.emailAct, cliente[3])
+            ViewsGenerales.establecer_valor(self.calleAct, cliente[4])
+            ViewsGenerales.establecer_valor(self.numeroAct, cliente[5])
+            ViewsGenerales.establecer_valor(self.coloniaAct, cliente[6])
+            ViewsGenerales.establecer_valor(self.rfcAct, cliente[7])
+            self.registroAct.set_date(cliente[8])  
+            self.estatusAct.set(cliente[9])
 
-    def editarClientesController(self):
-        cliente1 = clientesbd.Clientes(
-            self.nombreAct.get(), self.telefonoAct.get(), self.emailAct.get(), 
-            self.calleAct.get(), self.numeroAct.get(), self.coloniaAct.get(), 
-            self.rfcAct.get(), self.registroAct.get(), self.estatusAct.get()
-        )
-        respuesta = cliente1.actualizar(self.id_seleccionado)
-        self.respuesta_sql(respuesta)
-        del cliente1
-
-    def borrarClientesController(self, cliente_id):
-        respuesta = clientesbd.Clientes.eliminar(self.id_seleccionado)
-        self.respuesta_sql(respuesta)
-    def buscarClientePorId(self, cliente_id):
-        cliente = clientesbd.Clientes.consultarPorID(cliente_id)
-        return cliente
+            

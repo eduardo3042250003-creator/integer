@@ -1,11 +1,11 @@
-from clientes import *
-from clientes.clientes import ClientesMVC
+
+
 from cotizaciones import cotizacionbd
 from cotizaciones.cotizacion import CotizacionesMVC
 from materiales import materialesbd
 from proyectos import proyectosbd
-from trabajadores import trabajadoresbd
-from trabajadores.trabajadores import TrabajadoresMVC
+from views import views_generales,trabajadores_view,clientes_view
+from models.trabajadores_model import Trabajadores
 from materiales.materilaes import MaterialesMVC
 from proyectos.proyectos import ProyectosMVC, CobranzaMVC
 import tkinter as tk
@@ -101,9 +101,9 @@ class App:
         menu.grid_rowconfigure(0, weight=1)
 
     def irAClientes(self):
-        ClientesMVC(self.ventana, self.crear_menu_superior)
+        clientes_view.ClientesView(self.ventana, self.crear_menu_superior)
     def irATrabajadores(self):
-        TrabajadoresMVC(self.ventana, self.crear_menu_superior)
+        trabajadores_view.TrabajadoresMVC(self.ventana, self.crear_menu_superior)
     def irACotizacionMVC(self):
         CotizacionesMVC(self.ventana, self.crear_menu_superior)
     def irAValidacionMVC(self):
@@ -116,7 +116,7 @@ class App:
         
     
     def loginController(self):
-        credenciales = trabajadoresbd.Trabajadores.validarLogin(self.username.get(),self.password.get())
+        credenciales = Trabajadores.validarLogin(self.username.get(),self.password.get())
         for credencial in credenciales:
             if credencial[0] == self.username.get() and credencial[1] == self.password.get():
                 return True

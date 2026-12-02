@@ -41,7 +41,13 @@ class ViewsGenerales():
     @staticmethod
     def mensaje_error_numeros_numericos():
         messagebox.showerror(title='ERROR', message="HAY CAMPOS QUE DEBEN SER NUMERICOS... INTENTE DE NUEVO")
-    @staticmethod
+    
     def borrarPantalla(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
+    @staticmethod    
+    def respuesta_sql(respuesta):
+        if respuesta:
+            messagebox.showinfo(title="::EXITO::", message="Accion como yo ...exitosa")
+        else:
+            messagebox.showerror(title='VERIFIQUE ', message="Esta accion no pudo realizarse con exito")

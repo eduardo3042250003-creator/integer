@@ -2,7 +2,7 @@ from tkinter import *
 from tkinter import messagebox
 import tkinter as tk
 from tkinter import ttk 
-from clientes import clientesbd
+
 from tkcalendar import DateEntry
 from cotizaciones import cotizacionbd
 from materiales import materialesbd
