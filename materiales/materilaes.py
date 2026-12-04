@@ -6,13 +6,16 @@ from clientes import clientesbd
 from tkcalendar import DateEntry
 from cotizaciones import cotizacionbd
 
+from estilos import crear_boton_redondeado, estilizar_entry, estilizar_tabla, obtener_colores
 from materiales import materialesbd
 class MaterialesMVC():
     def __init__(self, ventana, funcionMenu, cotizacion, tipo, id_mat):
+        colores = obtener_colores()
         self.ventana = ventana
         self.crearMenuSuperior = funcionMenu
         self.tipo = tipo
         self.ventana.geometry("800x600")
+        self.ventana.configure(bg=colores["fondo_principal"])
         self.cotizacion = cotizacion
         self.id_mat = id_mat
         if self.tipo == "agregar":
@@ -54,81 +57,90 @@ class MaterialesMVC():
             self.regresarACotizaciones()
 
     def mostrarValidacionesview(self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
-        contenedor.pack(fill="both", expand=True)
+        self.ventana.configure(bg=colores["fondo_principal"])
 
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
+        contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        frame_principal = tk.Frame(contenedor)
-        frame_principal.pack(fill="both", expand=True, padx=10, pady=10)
+
+        frame_principal = tk.Frame(contenedor, bg=colores["fondo_principal"])
+        frame_principal.pack(fill="both", expand=True, padx=12, pady=12)
         frame_principal.grid_columnconfigure(0, weight=1, uniform="mitad")
         frame_principal.grid_columnconfigure(1, weight=1, uniform="mitad")
         frame_principal.grid_rowconfigure(0, weight=1)
+        frame_izq = tk.Frame(frame_principal, bg=colores["fondo_principal"])
+        frame_izq.grid(row=0, column=0, sticky="nsew", padx=(0, 8))
 
-        frame_izq = tk.Frame(frame_principal)
-        frame_izq.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
-        datos = self.consultarCotID() 
-        Label(frame_izq, text="ingrese el id de la cotzacion", font=("Arial", 12, "bold")).pack(anchor="w", pady=5)
-        self.idCot = ttk.Combobox(frame_izq, values=datos, state="readonly")
-        self.idCot.pack(fill="x", pady=2, padx=10)
-  
+        datos = self.consultarCotID()
+        Label(frame_izq, text="VALIDACIÓN DE COTIZACIÓN", font=("Arial", 13, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", pady=(4, 8))
+        Label(frame_izq, text="ingrese el id de la cotzacion", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(2, 4), padx=6)
+        self.idCot = ttk.Combobox(frame_izq, values=datos, state="readonly", font=("Arial", 10))
+        self.idCot.pack(fill="x", pady=(0, 10), padx=6, ipady=4)
 
-    
-        
-        # Botones de Cotizaciones
-        framesBtnIzq = tk.Frame(frame_izq)
-        framesBtnIzq.pack(fill="x", pady=10)
-        
+        framesBtnIzq = tk.Frame(frame_izq, bg=colores["fondo_principal"])
+        framesBtnIzq.pack(fill="x", pady=8, padx=6)
 
-        self.btnAplicar = Button(framesBtnIzq, text="aplicar", command=self.aplicarCot)
-        self.btnAplicar.pack(side="right", padx=5)
-        self.btnaprobar = Button(framesBtnIzq, text="aprobar", command=self.aprobarCot)
-        self.btnaprobar.pack(pady=5)
+        crear_boton_redondeado(framesBtnIzq, texto="Aplicar", comando=self.aplicarCot, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="right", padx=5)
+
+        self.btnaprobar = tk.Button(
+            framesBtnIzq,
+            text="Aprobar",
+            command=self.aprobarCot,
+            bg=colores["secundario"],
+            fg=colores["texto_primario"],
+            disabledforeground=colores["texto_secundario"],
+            activebackground=colores["primario_hover"],
+            activeforeground=colores["texto_claro"],
+            relief="flat",
+            bd=0,
+            font=("Arial", 9, "bold"),
+            cursor="hand2",
+        )
+        self.btnaprobar.pack(side="left", padx=5, ipadx=14, ipady=7)
         self.btnaprobar.config(state=DISABLED)
 
 
 #---------------------------------- MATRIALES DERECHA--------------------------------
-        frame_der = tk.Frame(frame_principal)
-        frame_der.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+        frame_der = tk.Frame(frame_principal, bg=colores["fondo_principal"])
+        frame_der.grid(row=0, column=1, sticky="nsew", padx=(8, 0))
 
-        Label(frame_der, text="materiales", font=("Arial", 12, "bold")).pack(anchor="w", pady=5)
+        Label(frame_der, text="MATERIALES", font=("Arial", 13, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", pady=(4, 8))
 
-        frame_tabla_mat = tk.Frame(frame_der)
-        frame_tabla_mat.pack(fill="both", expand=True, pady=5)
+        frame_tabla_mat = tk.Frame(frame_der, bg=colores["fondo_campo"], highlightbackground=colores["borde_campo"], highlightthickness=1)
+        frame_tabla_mat.pack(fill="both", expand=True, pady=4)
 
         columnas_mat = ("ID", "Material", "Descrip.", "Can.", "Prec", "Total", "estatus")
         self.tabla_mat = ttk.Treeview(frame_tabla_mat, columns=columnas_mat, show="headings")
+        estilizar_tabla(self.tabla_mat)
 
         for col in columnas_mat:
-            self.tabla_mat.heading(col, text=col)
-            self.tabla_mat.column(col, width=65)
+            self.tabla_mat.heading(col, text=col.upper())
+            self.tabla_mat.column(col, width=48, minwidth=38, anchor="center", stretch=True)
 
         self.tabla_mat.pack(side="top", fill="both", expand=True)
         self.tabla_mat.bind("<<TreeviewSelect>>", self.alSeleccionaraplicar)
 
-        # Botones de Materiales
-        frame_botones_mat = tk.Frame(frame_der)
-        frame_botones_mat.pack(fill="x", pady=10)
+        frame_botones_mat = tk.Frame(frame_der, bg=colores["fondo_principal"])
+        frame_botones_mat.pack(fill="x", pady=8)
 
-
-
-        self.btnCambiarEstatus = Button(frame_botones_mat, text="comprar", command=self.cambiarEstatus)
-        self.btnCambiarEstatus.pack(side="right", padx=5)
-        self.btnCambiarEstatus.config(state=DISABLED)
+        crear_boton_redondeado(frame_botones_mat, texto="Comprar", comando=self.cambiarEstatus, ancho=125, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="right", padx=5)
         
 
 
 
     def aplicarCot(self):
-        self.btnaprobar.config(state=tk.NORMAL)
+        colores = obtener_colores()
+        self.btnaprobar.config(state=tk.NORMAL, bg=colores["primario"], fg=colores["texto_claro"])
 
         filas = self.materialesPorCotizacion(self.idCot.get())
         print(filas)
         for fila in self.tabla_mat.get_children():
             self.tabla_mat.delete(fila)
         if filas:
-            for item in filas:
-                self.tabla_mat.insert("", tk.END, values=item)
+            for idx, item in enumerate(filas):
+                self.tabla_mat.insert("", tk.END, values=item, tags=("par" if idx % 2 == 0 else "impar",))
         
 
     def alSeleccionaraplicar(self, event):
@@ -145,102 +157,115 @@ class MaterialesMVC():
             self.cambiarEstatusCot (self.idCot.get())
             from proyectos.proyectos import ProyectosMVC
                     
-            ProyectosMVC(self.ventana, self.crear_menu_superior)
+            ProyectosMVC(self.ventana, self.crearMenuSuperior)
         else:
             self.mostrarValidacionesview()    
 
     def agregarMaterialesView (self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
 
-        # --- CONFIGURACIÓN DEL SCROLL ---
-        canvas = tk.Canvas(contenedor)
+        canvas = tk.Canvas(contenedor, bg=colores["fondo_principal"], highlightthickness=0, bd=0)
         barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
-        
-        frame_form = tk.Frame(canvas)
-        frame_form.bind(
-            "<Configure>",
-            lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        frame_form = tk.Frame(canvas, bg=colores["fondo_principal"])
+        frame_form.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.create_window((0, 0), window=frame_form, anchor="nw")
         canvas.configure(yscrollcommand=barra.set)
         canvas.pack(side="left", fill="both", expand=True)
         barra.pack(side="right", fill="y")
-        # ---------------------------------
 
-        Label(frame_form, text="DATOS DE LOS MATERIALES", font=("Arial", 11, "bold")).pack(pady=5)
-        Label(frame_form, text="ingrese el nombre del material").pack(anchor="w", pady=2, padx=10)
+        Label(frame_form, text="DATOS DE LOS MATERIALES", font=("Arial", 13, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", padx=16, pady=(12, 8))
+
+        Label(frame_form, text="ingrese el nombre del material", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.nombre = Entry(frame_form, width=40)
+        estilizar_entry(self.nombre)
         self.nombre.focus()
-        self.nombre.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="ingrese la descripción del material").pack(anchor="w", pady=2, padx=10)
+        self.nombre.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="ingrese la descripción del material", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.descripcion = Entry(frame_form, width=40)
-        self.descripcion.pack(fill="x", pady=2, padx=10)
+        estilizar_entry(self.descripcion)
+        self.descripcion.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
 
-        Label(frame_form, text="medida:").pack(anchor="w", pady=2, padx=10)
+        Label(frame_form, text="medida:", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.medida = Entry(frame_form, width=40)
-        self.medida.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="ingrese el precio del material").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.medida)
+        self.medida.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="ingrese el precio del material", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.precio = Entry(frame_form, width=40)
-        self.precio.pack(fill="x", pady=2, padx=10)
-        Label(frame_form, text="ingrese la cantidad del material").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.precio)
+        self.precio.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="ingrese la cantidad del material", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.cantidad = Entry(frame_form, width=40)
-        self.cantidad.pack(fill="x", pady=2, padx=10)
+        estilizar_entry(self.cantidad)
+        self.cantidad.pack(fill="x", pady=(0, 10), padx=16, ipady=5)
 
-
-        
-        frame_botones = tk.Frame(frame_form)
+        frame_botones = tk.Frame(frame_form, bg=colores["fondo_principal"])
         frame_botones.pack(pady=15)
-        Button(frame_botones, text='agregar', command= self.ejecutarTodoIns).pack(side="left", padx=5)
-        Button(frame_botones, text='::Regresar::', command=self.regresarACotizaciones).pack(side="left", padx=5)
 
+        crear_boton_redondeado(frame_botones, texto="Agregar", comando=self.ejecutarTodoIns, ancho=130, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Regresar", comando=self.regresarACotizaciones, ancho=130, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
 
 
         #_---------------------------- metodo editar --------------------------------
     def editarMaterialesView (self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        canvas = tk.Canvas(contenedor)
+
+        canvas = tk.Canvas(contenedor, bg=colores["fondo_principal"], highlightthickness=0, bd=0)
         barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
-        frame_form = tk.Frame(canvas)
-        frame_form.bind("<Configure>",lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        frame_form = tk.Frame(canvas, bg=colores["fondo_principal"])
+        frame_form.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.create_window((0, 0), window=frame_form, anchor="nw")
         canvas.configure(yscrollcommand=barra.set)
         canvas.pack(side="left", fill="both", expand=True)
         barra.pack(side="right", fill="y")
 
+        Label(frame_form, text="EDITAR MATERIAL", font=("Arial", 13, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", padx=16, pady=(12, 8))
 
-        Label(frame_form, text="nombre").pack(anchor="w", pady=2, padx=10)
+        Label(frame_form, text="nombre", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.nombreAct = Entry(frame_form, width=40)
-        self.nombreAct.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="descripcion").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.nombreAct)
+        self.nombreAct.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="descripcion", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.descripcionAct = Entry(frame_form, width=40)
-        self.descripcionAct.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="medida").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.descripcionAct)
+        self.descripcionAct.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="medida", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.medidaAct = Entry(frame_form, width=40)
-        self.medidaAct.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="precio").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.medidaAct)
+        self.medidaAct.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="precio", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.precioAct = Entry(frame_form, width=40)
-        self.precioAct.pack(fill="x", pady=2, padx=10)
-        
-        Label(frame_form, text="cantidad").pack(anchor="w", pady=2, padx=10)
+        estilizar_entry(self.precioAct)
+        self.precioAct.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+
+        Label(frame_form, text="cantidad", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.cantidadAct = Entry(frame_form, width=40)
-        self.cantidadAct.pack(fill="x", pady=2, padx=10)
-        
-        
-        frame_botones = tk.Frame(frame_form)
+        estilizar_entry(self.cantidadAct)
+        self.cantidadAct.pack(fill="x", pady=(0, 10), padx=16, ipady=5)
+
+        frame_botones = tk.Frame(frame_form, bg=colores["fondo_principal"])
         frame_botones.pack(pady=15)
-        Button(frame_botones, text='Borrar', command=self.ejecutarTodobor).pack(side="left", padx=5)
-        Button(frame_botones, text='Actualizar', command=self.ejecutarTodoAct).pack(side="left", padx=5)
-        Button(frame_botones, text='Regresar', command=self.regresarACotizaciones).pack(side="left", padx=5)
+
+        crear_boton_redondeado(frame_botones, texto="Borrar", comando=self.ejecutarTodobor, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Actualizar", comando=self.ejecutarTodoAct, ancho=130, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Regresar", comando=self.regresarACotizaciones, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
         material = self.buscarMaterialesPorId(self.id_mat)
         if material:
           self.nombreAct.delete(0, "end")

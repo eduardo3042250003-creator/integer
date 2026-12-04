@@ -1,6 +1,33 @@
-from conexionbd import conexion,cursor
-class Clientes():
-    def __init__(self,nombre,telefono,email, direccion, numDireccion, colonia, rfc, fechaRegistro, estatus):
+import conexionbd
+
+
+def _obtener_bd():
+    """Devuelve (conexion, cursor) activos desde el módulo conexionbd."""
+    if conexionbd.conexion is None or not conexionbd.conexion.is_connected():
+        rol = getattr(conexionbd, "rol_actual", "trabajadores")
+        conexionbd.conectar(rol)
+
+    if conexionbd.conexion is not None and conexionbd.conexion.is_connected():
+        cursor_activo = conexionbd.conexion.cursor(buffered=True)
+        conexionbd.cursor = cursor_activo
+        return conexionbd.conexion, cursor_activo
+
+    raise RuntimeError("No hay conexión activa con la base de datos.")
+
+
+class Clientes:
+    def __init__(
+        self,
+        nombre,
+        telefono,
+        email,
+        direccion,
+        numDireccion,
+        colonia,
+        rfc,
+        fechaRegistro,
+        estatus,
+    ):
         self._nombre = nombre
         self._telefono = telefono
         self._email = email
@@ -10,69 +37,142 @@ class Clientes():
         self._rfc = rfc
         self._fechaRegistro = fechaRegistro
         self._estatus = estatus
+
     def insertar(self):
+        cur = None
         try:
-            sql = "INSERT INTO clientes VALUES (null, %s,%s,%s, %s, %s, %s, %s, %s, %s)"
-            valores = (self._nombre, self._telefono,self._email, self._direccion,self._numDireccion, self._colonia, self._rfc, self._fechaRegistro, self._estatus)
-            cursor.execute(sql, valores)
-            conexion.commit()
+            conn, cur = _obtener_bd()
+            sql = "INSERT INTO clientes VALUES (null, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+            valores = (
+                self._nombre,
+                self._telefono,
+                self._email,
+                self._direccion,
+                self._numDireccion,
+                self._colonia,
+                self._rfc,
+                self._fechaRegistro,
+                self._estatus,
+            )
+            cur.execute(sql, valores)
+            conn.commit()
             return True
         except Exception as e:
-            print(f"Error detallado en SQL: {e}") 
+            print(f"Error detallado en SQL: {e}")
             return False
+        finally:
+            if cur is not None:
+                cur.close()
+
     @staticmethod
-    def consultarPorID(id :int):
+    def consultarPorID(id: int):
+        cur = None
         try:
+            _, cur = _obtener_bd()
             sql = "select * from clientes where id = %s"
             valores = (id,)
-            cursor.execute(sql, valores)
-            return cursor.fetchone()
-        except:
-            return []
+            cur.execute(sql, valores)
+            return cur.fetchone()
+        except Exception as e:
+            print(f"Error detallado en SQL: {e}")
+            return None
+        finally:
+            if cur is not None:
+                cur.close()
+
     @staticmethod
     def consultarId():
+        cur = None
         try:
-            cursor.execute("select id from clientes")
-            return cursor.fetchall()
-        except:
+            _, cur = _obtener_bd()
+            cur.execute("select id from clientes")
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error detallado en SQL: {e}")
             return []
+        finally:
+            if cur is not None:
+                cur.close()
+
     @staticmethod
     def consultar():
+        cur = None
         try:
+            _, cur = _obtener_bd()
             sql = "select * from clientes"
-            cursor.execute(sql,)
-            return cursor.fetchall()
-        except:
+            cur.execute(sql)
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error detallado en SQL: {e}")
             return []
+        finally:
+            if cur is not None:
+                cur.close()
+
     @staticmethod
     def eliminar(id: int):
+        cur = None
         try:
-            sql = "delete from clientes where id= %s "
-            valores =  (id,)
-            cursor.execute(sql,valores)
-            conexion.commit()
+            conn, cur = _obtener_bd()
+            sql = "delete from clientes where id = %s"
+            valores = (id,)
+            cur.execute(sql, valores)
+            conn.commit()
             return True
-        except:
+        except Exception as e:
+            print(f"Error al eliminar cliente: {e}")
             return False
+        finally:
+            if cur is not None:
+                cur.close()
+
     def actualizar(self, id):
+        cur = None
         try:
-            sql = "UPDATE clientes SET nombre = %s, telefono = %s, email = %s, direccion =  %s,numDireccion	 = %s, colonia = %s,  rfc = %s, fechaRegistro = %s, estatus = %s WHERE id = %s"
-            valores = (self._nombre, self._telefono,self._email, self._direccion,self._numDireccion,self._colonia, self._rfc, self._fechaRegistro, self._estatus, id)
-            cursor.execute(sql, valores)
-            conexion.commit()
+            conn, cur = _obtener_bd()
+            sql = """
+                UPDATE clientes
+                SET nombre = %s, telefono = %s, email = %s, direccion = %s,
+                    numDireccion = %s, colonia = %s, rfc = %s, fechaRegistro = %s, estatus = %s
+                WHERE id = %s
+            """
+            valores = (
+                self._nombre,
+                self._telefono,
+                self._email,
+                self._direccion,
+                self._numDireccion,
+                self._colonia,
+                self._rfc,
+                self._fechaRegistro,
+                self._estatus,
+                id,
+            )
+            cur.execute(sql, valores)
+            conn.commit()
             return True
         except Exception as e:
             print(f"Error al actualizar: {e}")
             return False
-    def cambiarEstatus(self,id,newEstatus):
+        finally:
+            if cur is not None:
+                cur.close()
+
+    def cambiarEstatus(self, id, newEstatus):
+        cur = None
         try:
-            sql = "UPDATE clientes SET estatus = %s, WHERE id = %s"
+            conn, cur = _obtener_bd()
+            sql = "UPDATE clientes SET estatus = %s WHERE id = %s"
             valores = (newEstatus, id)
-            cursor.execute(sql, valores)
-            conexion.commit()
+            cur.execute(sql, valores)
+            conn.commit()
             return True
-        except:
+        except Exception as e:
+            print(f"Error al cambiar estatus: {e}")
             return False
+        finally:
+            if cur is not None:
+                cur.close()
     @property
     def nombre(self):
         return self._nombre

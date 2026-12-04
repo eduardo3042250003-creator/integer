@@ -4,13 +4,18 @@ import tkinter as tk
 from tkinter import ttk 
 from tkcalendar import DateEntry
 from proyectos import proyectosbd
+from datetime import datetime
+from estilos import obtener_colores, estilizar_entry, crear_boton_redondeado, estilizar_tabla, estilizar_boton_accion
 
 class ProyectosMVC():  
     def __init__(self, ventana, funcionMenu, ):
+        colores = obtener_colores()
         self.ventana = ventana
         self.crearMenuSuperior = funcionMenu
+        self.ventana.configure(bg=colores["fondo_principal"])
         self.ventana.geometry("800x600")
         self.mostrarProyectosView()
+        self.terminado = False
     def borrarPantalla(self):
         for widget in self.ventana.winfo_children():
             widget.destroy()
@@ -19,34 +24,66 @@ class ProyectosMVC():
         if respuesta:
             self.editarProyectosController()
             self.borrarPantalla()
-            self.mostrarProyectosView()
+            if self.terminado:
+                self.irACobranzasMVC()
+            else:
+                self.mostrarProyectosView()
         else:
             self.borrarPantalla()
             self.mostrarProyectosView()
-    
+    def irACobranzasMVC(self):
+        CobranzaMVC(self.ventana, self.crearMenuSuperior)
     def mostrarProyectosView (self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        Label(contenedor, text="proyectos").pack(anchor="w", padx=10, pady=5)
-        frame_tabla = tk.Frame(contenedor)
-        frame_tabla.pack(fill="both", expand=True, padx=10, pady=5)
-        columnas = ("id", "proyecto", "inicio", "estatus", "Dias Retraso","fecha fin", "Comentarios ")
+
+        Label(contenedor, text="PROYECTOS", font=("Arial", 14, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", padx=12, pady=(10, 4))
+
+        frame_tabla = tk.Frame(contenedor, bg=colores["fondo_campo"], highlightbackground=colores["borde_campo"], highlightthickness=1)
+        frame_tabla.pack(fill="both", expand=True, padx=12, pady=6)
+
+        columnas = ("id", "proyecto", "inicio", "estatus", "Dias Retraso", "fecha fin", "Comentarios ")
         tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings")
+        estilizar_tabla(tabla)
+
+        # Colores de fila según el estatus del proyecto
+        tabla.tag_configure("terminado", background="#71C592", foreground="#071012")
+        tabla.tag_configure("en_proceso", background="#EFD26A", foreground="#071012")
+        tabla.tag_configure("por_empezar", background="#C44F4F", foreground="#071012")
+
         datos = self.mostrarProyectosController()
+
         for col in columnas:
-            tabla.heading(col, text=col)
-            tabla.column(col, width=80)
+            tabla.heading(col, text=col.strip().upper())
+            tabla.column(col, width=90, anchor="center")
+
         if datos:
-            for trabajador in datos:
-                tabla.insert("", tk.END, values=trabajador)
+            for idx, fila in enumerate(datos):
+                estatus_texto = str(fila[3]).strip().lower()
+                if estatus_texto == "terminado":
+                    tag = "terminado"
+                elif estatus_texto in ("en proceso", "proceso"):
+                    tag = "en_proceso"
+                elif estatus_texto in ("por empezar", "sin empezar", "pendiente"):
+                    tag = "por_empezar"
+                else:
+                    tag = "par" if idx % 2 == 0 else "impar"
+                tabla.insert("", tk.END, values=fila, tags=(tag,))
+
         tabla.pack(side="top", fill="both", expand=True)
-        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar) 
-        frame_botones = tk.Frame(contenedor)
-        frame_botones.pack(fill="x", padx=10, pady=10)
-        self.ButtonEditar = Button(frame_botones, text="Editar", command=self.editarPtoyectosView)
-        self.ButtonEditar.pack(side="right", padx=5)
+        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar)
+
+        frame_botones = tk.Frame(contenedor, bg=colores["fondo_principal"])
+        frame_botones.pack(fill="x", padx=12, pady=(4, 12))
+
+        self.ButtonEditar = tk.Button(frame_botones, text="Editar", command=self.editarPtoyectosView)
+        estilizar_boton_accion(self.ButtonEditar, color_fondo=colores["secundario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"])
+        self.ButtonEditar.pack(side="right", padx=5, ipadx=12, ipady=6)
         self.ButtonEditar.config(state=tk.DISABLED)
 
 
@@ -58,38 +95,50 @@ class ProyectosMVC():
             self.ButtonEditar.config(state="normal")
 
     def editarPtoyectosView (self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        canvas = tk.Canvas(contenedor)
+
+        canvas = tk.Canvas(contenedor, bg=colores["fondo_principal"], highlightthickness=0, bd=0)
         barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
-        frame_form = tk.Frame(canvas)
-        frame_form.bind("<Configure>",lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        frame_form = tk.Frame(canvas, bg=colores["fondo_principal"])
+        frame_form.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.create_window((0, 0), window=frame_form, anchor="nw")
         canvas.configure(yscrollcommand=barra.set)
         canvas.pack(side="left", fill="both", expand=True)
         barra.pack(side="right", fill="y")
-        Label(frame_form, text=f"id seleccionado {self.id_seleccionado}").pack(anchor="w", pady=2, padx=10)
-        Label(frame_form, text="fecha inicio").pack(anchor="w", pady=2, padx=10)
-        self.fechaInicio = DateEntry(frame_form, selectmode='day')
-        self.fechaInicio.pack(fill="x", pady=2, padx=10)
-        Label(frame_form, text="fecha final").pack(anchor="w", pady=2, padx=10)
-        self.fechaFinal = DateEntry(frame_form, selectmode='day')
-        self.fechaFinal.pack(fill="x", pady=2, padx=10)
-        Label(frame_form, text="estatus").pack(anchor="w", pady=2, padx=10)
-        datos_estatus = ("por empezar", "en proceso", "terminado" )
-        self.estatusAct = ttk.Combobox(frame_form, values=datos_estatus, state="readonly")
-        self.estatusAct.pack(fill="x", pady=2, padx=10)
-        self.estatusAct.current(0) 
-        Label(frame_form, text="comentarios").pack(anchor="w", pady=2, padx=10)
+
+        Label(frame_form, text=f"ID SELECCIONADO: {self.id_seleccionado}", font=("Arial", 12, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", pady=(12, 8), padx=16)
+
+        Label(frame_form, text="fecha inicio", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.fechaInicio = DateEntry(frame_form, selectmode="day", background=colores["primario"], foreground=colores["texto_claro"], bordercolor=colores["borde_campo"], headersbackground=colores["primario"], headersforeground=colores["texto_claro"], normalbackground=colores["fondo_campo"], normalforeground=colores["texto_primario"], font=("Arial", 10))
+        self.fechaInicio.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+
+        Label(frame_form, text="fecha final", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.fechaFinal = DateEntry(frame_form, selectmode="day", background=colores["primario"], foreground=colores["texto_claro"], bordercolor=colores["borde_campo"], headersbackground=colores["primario"], headersforeground=colores["texto_claro"], normalbackground=colores["fondo_campo"], normalforeground=colores["texto_primario"], font=("Arial", 10))
+        self.fechaFinal.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+
+        Label(frame_form, text="estatus", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.estatusAct = ttk.Combobox(frame_form, values=("por empezar", "en proceso", "terminado"), state="readonly", font=("Arial", 10))
+        self.estatusAct.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+        self.estatusAct.current(0)
+
+        Label(frame_form, text="comentarios", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
         self.comentarios = Entry(frame_form, width=40)
-        self.comentarios.pack(fill="x", pady=2, padx=10)
-        frame_botones = tk.Frame(frame_form)
+        estilizar_entry(self.comentarios)
+        self.comentarios.pack(fill="x", pady=(0, 10), padx=16, ipady=5)
+
+        frame_botones = tk.Frame(frame_form, bg=colores["fondo_principal"])
         frame_botones.pack(pady=15)
-        Button(frame_botones, text='borrar', command=None).pack(side="left", padx=5)
-        Button(frame_botones, text='Actualizar', command=self.ejecutarTodoAct).pack(side="left", padx=5)
-        Button(frame_botones, text='Regresar', command=self.mostrarProyectosView).pack(side="left", padx=5) 
+
+        crear_boton_redondeado(frame_botones, texto="Borrar", comando=None, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Actualizar", comando=self.ejecutarTodoAct, ancho=130, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Regresar", comando=self.mostrarProyectosView, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+
         datos = self.buscarproyectoPorId(self.id_seleccionado)
         if datos:
             self.fechaInicio.set_date(datos[0])
@@ -107,17 +156,25 @@ class ProyectosMVC():
 
     def mostrarProyectosController (self):
         datos = proyectosbd.Proyectos.consultar()
-        # id, ordenProyecto, fechaInicio, estatus, totalPagar, fechaFinal, cometarios
+
+    
         proyectos_filtrados = []
 
         if datos:
             for fila in datos:
+                from datetime import date
+
+                if fila[2] is not None:
+                    dias_transcurridos = (date.today() - fila[2]).days
+                else:
+                    dias_transcurridos =  None
+
                 proyecto = (
                     fila[0],  
                     fila[5], 
                     fila[1],  
                     fila[4],  
-                    fila[9],  
+                    dias_transcurridos,
                     fila[2], 
                     fila[3],  
                 )
@@ -142,15 +199,20 @@ class ProyectosMVC():
         proyecto1 = proyectosbd.Proyectos(self.fechaInicio.get_date(), self.fechaFinal.get_date(),self.comentarios.get(), self.estatusAct.get(), None,None, None,None, None) 
         respuesta = proyecto1.actualizar(self.id_seleccionado)
         self.respuesta_sql(respuesta)
+        print(f"Proyecto actualizado: {self.id_seleccionado}, Estatus: {self.estatusAct.get()}")
+        if self.estatusAct.get() == "terminado":
+            self.terminado = True
         del proyecto1
 
 
 
 class CobranzaMVC():  
     def __init__(self, ventana, funcionMenu, ):
+        colores = obtener_colores()
         self.ventana = ventana
         self.crearMenuSuperior = funcionMenu
         self.ventana.geometry("800x600")
+        self.ventana.configure(bg=colores["fondo_principal"])
         self.mostrarCobranzaView()
     def borrarPantalla(self):
         for widget in self.ventana.winfo_children():
@@ -167,30 +229,42 @@ class CobranzaMVC():
             self.mostrarCobranzaView()
         
     def mostrarCobranzaView (self):
+        colores = obtener_colores()
         self.borrarPantalla()
-        contenedor = tk.Frame(self.ventana)
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
         contenedor.pack(fill="both", expand=True)
         self.crearMenuSuperior(contenedor)
-        Label(contenedor, text="Cobranzas").pack(anchor="w", padx=10, pady=5)
-        frame_tabla = tk.Frame(contenedor)
-        frame_tabla.pack(fill="both", expand=True, padx=10, pady=5)
-        columnas = ("Id", "Estatus ", "  Cobro", "Fecha Entrega ", "Fecha Pago "," Total Pago", "Comentarios ")
-        tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings")
-        datos = self.mostrarCobranzasController()
-        for col in columnas:
-            tabla.heading(col, text=col)
-            tabla.column(col, width=80)
-        if datos:
-            for trabajador in datos:
-                tabla.insert("", tk.END, values=trabajador)
-        tabla.pack(side="top", fill="both", expand=True)
-        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar) 
-        frame_botones = tk.Frame(contenedor)
-        frame_botones.pack(fill="x", padx=10, pady=10)
-        self.ButtonEditar = Button(frame_botones, text="Editar", command=self.editarcobranzasView)
-        self.ButtonEditar.pack(side="right", padx=5)
-        self.ButtonEditar.config(state=tk.DISABLED)
 
+        Label(contenedor, text="COBRANZAS", font=("Arial", 14, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", padx=12, pady=(10, 4))
+
+        frame_tabla = tk.Frame(contenedor, bg=colores["fondo_campo"], highlightbackground=colores["borde_campo"], highlightthickness=1)
+        frame_tabla.pack(fill="both", expand=True, padx=12, pady=6)
+        #"id", "proyecto", "inicio", "estatus", "Dias Retraso", "fecha fin", "Comentarios 
+        columnas = ("Id","proyecto", "Estatus ", "  Cobro", "Fecha Entrega ", "Fecha Pago ", " Total Pago", "Comentarios ")
+        tabla = ttk.Treeview(frame_tabla, columns=columnas, show="headings")
+        estilizar_tabla(tabla)
+        datos = self.mostrarCobranzasController()
+
+        for col in columnas:
+            tabla.heading(col, text=col.strip().upper())
+            tabla.column(col, width=90, anchor="center")
+
+        if datos:
+            for idx, fila in enumerate(datos):
+                tabla.insert("", tk.END, values=fila, tags=("par" if idx % 2 == 0 else "impar",))
+
+        tabla.pack(side="top", fill="both", expand=True)
+        tabla.bind("<<TreeviewSelect>>", self.alSeleccionar)
+
+        frame_botones = tk.Frame(contenedor, bg=colores["fondo_principal"])
+        frame_botones.pack(fill="x", padx=12, pady=(4, 12))
+
+        self.ButtonEditar = tk.Button(frame_botones, text="Editar", command=self.editarcobranzasView)
+        estilizar_boton_accion(self.ButtonEditar, color_fondo=colores["secundario"], color_hover=colores["primario_hover"],      color_texto=colores["texto_claro"], )
+        self.ButtonEditar.pack(side="right", padx=5, ipadx=12, ipady=6)
+        self.ButtonEditar.config(state=tk.DISABLED)
 
     def alSeleccionar(self,event):
         seleccion = event.widget.selection()
@@ -201,52 +275,59 @@ class CobranzaMVC():
 
 
     def editarcobranzasView (self):
-            self.borrarPantalla()
-            contenedor = tk.Frame(self.ventana)
-            contenedor.pack(fill="both", expand=True)
-            self.crearMenuSuperior(contenedor)
-            canvas = tk.Canvas(contenedor)
-            barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
-            frame_form = tk.Frame(canvas)
-            frame_form.bind("<Configure>",lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
-            canvas.create_window((0, 0), window=frame_form, anchor="nw")
-            canvas.configure(yscrollcommand=barra.set)
-            canvas.pack(side="left", fill="both", expand=True)
-            barra.pack(side="right", fill="y")
-            Label(frame_form, text=f"id seleccionado {self.id_seleccionado}").pack(anchor="w", pady=2, padx=10)
-            Label(frame_form, text="estatus de Cobro").pack(anchor="w", pady=2, padx=10)
-            datos_estatus = ("Pagado", "Pendiente", " Sin Pagar" )
-            self.cobro = ttk.Combobox(frame_form, values=datos_estatus, state="readonly")
-            self.cobro.pack(fill="x", pady=2, padx=10)
-            self.cobro.current(0) 
-            Label(frame_form, text="fecha de entrega").pack(anchor="w", pady=2, padx=10)
-            self.fechaEntrega = DateEntry(frame_form, selectmode='day')
-            self.fechaEntrega.pack(fill="x", pady=2, padx=10)
-            Label(frame_form, text="fecha de Pago").pack(anchor="w", pady=2, padx=10)
-            self.fechaPago = DateEntry(frame_form, selectmode='day')
-            self.fechaPago.pack(fill="x", pady=2, padx=10)
-            Label(frame_form, text="total a pagar").pack(anchor="w", pady=2, padx=10)
-            self.totalPagar = Entry(frame_form, width=40)
-            self.totalPagar.pack(fill="x", pady=2, padx=10)
-            Label(frame_form, text="comentarios").pack(anchor="w", pady=2, padx=10)
-            self.comentarios = Entry(frame_form, width=40)
-            self.comentarios.pack(fill="x", pady=2, padx=10)
-            frame_botones = tk.Frame(frame_form)
-            frame_botones.pack(pady=15)
-            Button(frame_botones, text='borrar', command=None).pack(side="left", padx=5)
-            Button(frame_botones, text='Actualizar', command=self.ejecutarTodoAct).pack(side="left", padx=5)
-            Button(frame_botones, text='Regresar', command=self.mostrarCobranzaView).pack(side="left", padx=5) 
-            datos = self.buscarCobranzaPorId(self.id_seleccionado)
-            print (datos)
-            if datos:
-                
-                self.cobro.set(datos[0])
-                self.fechaEntrega.set_date(datos[1])
-                self.fechaPago.set_date(datos[2])
-                self.totalPagar.delete(0, "end")
-                self.totalPagar.insert(0,datos[3])
-                self.comentarios.delete(0, "end")
-                self.comentarios.insert(0, datos[4])
+        colores = obtener_colores()
+        self.borrarPantalla()
+        self.ventana.configure(bg=colores["fondo_principal"])
+
+        contenedor = tk.Frame(self.ventana, bg=colores["fondo_principal"])
+        contenedor.pack(fill="both", expand=True)
+        self.crearMenuSuperior(contenedor)
+
+        canvas = tk.Canvas(contenedor, bg=colores["fondo_principal"], highlightthickness=0, bd=0)
+        barra = tk.Scrollbar(contenedor, orient="vertical", command=canvas.yview)
+        frame_form = tk.Frame(canvas, bg=colores["fondo_principal"])
+        frame_form.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.create_window((0, 0), window=frame_form, anchor="nw")
+        canvas.configure(yscrollcommand=barra.set)
+        canvas.pack(side="left", fill="both", expand=True)
+        barra.pack(side="right", fill="y")
+
+        Label(frame_form, text=f"ID SELECCIONADO: {self.id_seleccionado}", font=("Arial", 12, "bold"), bg=colores["fondo_principal"], fg=colores["primario"]).pack(anchor="w", pady=(12, 8), padx=16)
+
+        Label(frame_form, text="estatus de Cobro", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.cobro = ttk.Combobox(frame_form, values=("Pagado", "Pendiente", " Sin Pagar"), state="readonly", font=("Arial", 10))
+        self.cobro.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+        self.cobro.current(0)
+
+        Label(frame_form, text="fecha de entrega", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.fechaEntrega = DateEntry(frame_form, selectmode="day", background=colores["primario"], foreground=colores["texto_claro"], bordercolor=colores["borde_campo"], headersbackground=colores["primario"], headersforeground=colores["texto_claro"], normalbackground=colores["fondo_campo"], normalforeground=colores["texto_primario"], font=("Arial", 10))
+        self.fechaEntrega.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+        Label(frame_form, text="fecha de Pago", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.fechaPago = DateEntry(frame_form, selectmode="day", background=colores["primario"], foreground=colores["texto_claro"], bordercolor=colores["borde_campo"], headersbackground=colores["primario"], headersforeground=colores["texto_claro"], normalbackground=colores["fondo_campo"], normalforeground=colores["texto_primario"], font=("Arial", 10))
+        self.fechaPago.pack(fill="x", pady=(0, 8), padx=16, ipady=4)
+        Label(frame_form, text="total a pagar", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.totalPagar = Entry(frame_form, width=40)
+        estilizar_entry(self.totalPagar)
+        self.totalPagar.pack(fill="x", pady=(0, 8), padx=16, ipady=5)
+        Label(frame_form, text="comentarios", font=("Arial", 9, "bold"), bg=colores["fondo_principal"], fg=colores["texto_secundario"]).pack(anchor="w", pady=(4, 2), padx=16)
+        self.comentarios = Entry(frame_form, width=40)
+        estilizar_entry(self.comentarios)
+        self.comentarios.pack(fill="x", pady=(0, 10), padx=16, ipady=5)
+        frame_botones = tk.Frame(frame_form, bg=colores["fondo_principal"])
+        frame_botones.pack(pady=15)
+        crear_boton_redondeado(frame_botones, texto="Borrar", comando=None, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Actualizar", comando=self.ejecutarTodoAct, ancho=130, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["primario"], color_hover=colores["primario_hover"], color_texto=colores["texto_claro"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+        crear_boton_redondeado(frame_botones, texto="Regresar", comando=self.mostrarCobranzaView, ancho=120, alto=36, radio=10, sombra=True, color_sombra=colores["borde_campo"], offset_sombra=(0, 2), color_fondo=colores["secundario"], color_hover=colores["secundario_hover"], color_texto=colores["texto_primario"], color_borde=colores["borde_campo"], bg_padre=colores["fondo_principal"]).pack(side="left", padx=6)
+
+        datos = self.buscarCobranzaPorId(self.id_seleccionado)
+        if datos:
+            self.cobro.set(datos[0])
+            self.fechaEntrega.set_date(datos[1])
+            self.fechaPago.set_date(datos[2])
+            self.totalPagar.delete(0, "end")
+            self.totalPagar.insert(0, datos[3])
+            self.comentarios.delete(0, "end")
+            self.comentarios.insert(0, datos[4])
 
 ###-----------------------------------------------------CONTROLADORES------------------------------------------
 
@@ -258,14 +339,13 @@ class CobranzaMVC():
         if datos:
             for fila in datos:
                 ("Id", "Estatus ", "  Cobro", "Fecha Entrega ", "Fecha Pago "," Total Pago", "Comentarios ")
-                proyecto = (fila[0], fila[4], fila[6], fila[7], fila[8], fila[9], fila[3])
+                proyecto = (fila[0],fila[5], fila[4], fila[6], fila[7], fila[8], fila[9], fila[3])
                 proyectos_filtrados.append(proyecto)
         return proyectos_filtrados
 
 
     def buscarCobranzaPorId(self,proyectoID):
         fila = proyectosbd.Proyectos.consultarPorId(proyectoID)
-        print(fila)
         if fila:
             return ( fila[6], fila[7], fila[8], fila[8], fila[3])
         return None
